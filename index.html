@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="BIO//CHEM — интерактивный симулятор взаимодействия химических веществ с клетками человека, бактериями, дрожжами, растениями, водой и почвой. Научная модель: рецепторы, ферменты, осмос, pH, сорбция.">
+  <meta name="theme-color" content="#08141d">
+  <title>BIO//CHEM — симулятор молекулярных взаимодействий</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/reset.css">
+  <link rel="stylesheet" href="./css/variables.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/components.css">
+</head>
+<body>
+  <a class="skip-link" href="#stage">Перейти к сцене</a>
+
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand__mark" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 6 55 19v26L32 58 9 45V19Z" fill="rgba(56,224,200,.07)" stroke="#38e0c8" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="32" cy="32" r="6.5" fill="#38e0c8"/>
+          <circle cx="32" cy="16" r="3.2" fill="#ffb454"/>
+          <circle cx="46" cy="40" r="3.2" fill="#58c4dd"/>
+          <circle cx="18" cy="40" r="3.2" fill="#ff6174"/>
+          <path d="M32 22.5V19M37.7 35.4 42.8 38M26.3 35.4 21.2 38" stroke="#9fd8e6" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div class="brand__text">
+          <span class="brand__name">BIO<span>//</span>CHEM</span>
+          <span class="brand__sub">симулятор взаимодействий</span>
+        </div>
+      </div>
+
+      <div class="topbar__scenario">
+        <label class="visually-hidden" for="scenario-select">Сценарий</label>
+        <select id="scenario-select" class="select" title="Выбор сценария"></select>
+        <button id="btn-brief" class="btn btn--ghost" type="button" title="Открыть методику сценария">Методика</button>
+        <label class="visually-hidden" for="preset-select">Пациент</label>
+        <select id="preset-select" class="select select--preset" title="Исходное состояние пациента: применяется при сбросе опыта и смене сценария"></select>
+      </div>
+
+      <div class="topbar__time" aria-label="Модельное время">
+        <span class="time-label">Модельное время</span>
+        <output id="sim-time" class="time-value">T+ 00:00</output>
+      </div>
+
+      <div class="topbar__transport">
+        <button id="btn-play" class="btn btn--primary btn--icon" type="button" aria-label="Пауза" title="Пауза / пуск (Пробел)">
+          <svg class="icon icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5v14M15.5 5v14"/></svg>
+          <svg class="icon icon-play" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M7 4.5 19 12 7 19.5Z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <div class="speed" role="group" aria-label="Скорость модельного времени">
+          <button class="speed__btn" type="button" data-speed="1" title="×1: 1 минута модели за 1 секунду">×1</button>
+          <button class="speed__btn" type="button" data-speed="10" title="×10: 10 минут модели за секунду">×10</button>
+          <button class="speed__btn" type="button" data-speed="60" title="×60: 1 час модели за секунду">×60</button>
+          <button class="speed__btn" type="button" data-speed="300" title="×300: 5 часов модели за секунду">×300</button>
+        </div>
+        <button id="btn-reset" class="btn btn--ghost btn--icon" type="button" aria-label="Сбросить опыт" title="Сбросить опыт (R)">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4.5V9h4.5"/></svg>
+        </button>
+        <button id="btn-help" class="btn btn--ghost" type="button" title="О модели и управлении">О модели</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="palette panel" aria-label="Вещества">
+        <div class="panel__head">
+          <h2 class="panel__title">Вещества</h2>
+          <span class="panel__hint" id="chem-count"></span>
+        </div>
+        <div class="chem-search">
+          <label class="visually-hidden" for="chem-search">Поиск вещества</label>
+          <input id="chem-search" class="chem-search__input" type="search" placeholder="Поиск: название, формула, механизм…  ( / )" autocomplete="off" spellcheck="false">
+          <button id="chem-search-clear" class="chem-search__clear" type="button" aria-label="Очистить поиск" title="Очистить поиск" hidden>×</button>
+        </div>
+        <div class="chem-list" id="chem-list" role="group" aria-label="Выбор вещества"></div>
+        <p class="chem-empty" id="chem-empty" hidden>Ничего не найдено — попробуйте другое слово или очистите поиск.</p>
+        <div class="dose-card" id="dose-card">
+          <div class="dose-card__head">
+            <span class="dose-card__dot" id="dose-dot" aria-hidden="true"></span>
+            <span class="dose-card__name" id="dose-name">Вещество не выбрано</span>
+            <code class="dose-card__formula" id="dose-formula"></code>
+            <button class="dose-card__close" id="dose-clear" type="button" aria-label="Снять выбор вещества" title="Снять выбор (Esc)" hidden>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+          <p class="dose-text" id="dose-text"></p>
+          <div class="dose-row">
+            <label class="visually-hidden" for="dose-range">Доза вещества</label>
+            <input class="dose-range" id="dose-range" type="range" min="0" max="1000" step="1" value="500">
+            <output class="dose-value" id="dose-value" for="dose-range"></output>
+          </div>
+          <p class="dose-hint" id="dose-hint"></p>
+        </div>
+      </aside>
+
+      <section class="stage-panel" aria-label="Сцена экспериментов">
+        <div class="task-bar" id="task-bar" hidden>
+          <span class="task-bar__tag">Сценарий</span>
+          <strong class="task-bar__title" id="task-title"></strong>
+          <span class="task-bar__goal" id="task-goal"></span>
+          <span class="task-badge" id="task-badge" hidden>Цель достигнута ✓</span>
+          <button class="btn btn--sm btn--ghost task-bar__btn" id="btn-steps" type="button">Шаги <span id="task-progress"></span></button>
+        </div>
+        <div class="stage-pages" role="group" aria-label="Разделы сцены">
+          <button class="stage-pages__btn is-active" type="button" data-page="cells" aria-pressed="true">Клетки и среды <span class="stage-pages__count">9</span></button>
+          <button class="stage-pages__btn" type="button" data-page="systems" aria-pressed="false">Системы организма <span class="stage-pages__count">2</span></button>
+        </div>
+        <div class="stage-wrap" id="stage-wrap">
+          <canvas id="stage" width="1120" height="650" tabindex="0" role="img" aria-label="Сцена из одиннадцати камер: нейрон, кардиомиоцит, гепатоцит, эритроцит, кишечная палочка, дрожжи, клетка листа, пресный водоём, почва, кровоток и давление, иммунная клетка"></canvas>
+          <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+        </div>
+        <div class="stage-hint">
+          <span><b>Клик</b> по камере — внести выбранное вещество. Можно <b>перетащить</b> вещество из списка.</span>
+          <span class="hint-mobile">На узком экране сцену можно листать по горизонтали.</span>
+          <span><kbd>1</kbd>–<kbd>9</kbd> клетки и среды · <kbd>0</kbd> кровоток · <kbd>−</kbd> иммунитет · <kbd>←</kbd> <kbd>→</kbd> выбор · <kbd>Пробел</kbd> пауза · <kbd>R</kbd> сброс · <kbd>Esc</kbd> снять вещество</span>
+        </div>
+      </section>
+
+      <aside class="inspector panel" id="inspector" aria-label="Показатели выбранной камеры">
+        <div class="insp-head">
+          <div class="insp-titles">
+            <p class="eyebrow" id="insp-tag"></p>
+            <h2 class="insp-name" id="insp-name"></h2>
+          </div>
+          <div class="insp-nav">
+            <button class="btn btn--ghost" id="insp-prev" type="button" aria-label="Предыдущая камера" title="Предыдущая камера">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+            </button>
+            <button class="btn btn--ghost" id="insp-next" type="button" aria-label="Следующая камера" title="Следующая камера">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="insp-status-row">
+          <span class="status-pill" id="insp-status" data-level="ok" role="status" aria-live="polite"></span>
+        </div>
+        <p class="insp-desc" id="insp-desc"></p>
+        <h3 class="insp-section-title" id="insp-metrics-title">Показатели</h3>
+        <div class="insp-metrics" id="insp-metrics"></div>
+        <h3 class="insp-section-title">Активные механизмы</h3>
+        <ul class="effects-list" id="insp-effects"></ul>
+      </aside>
+    </main>
+
+    <section class="dock" aria-label="График и журнал событий">
+      <div class="dock__chart panel">
+        <div class="dock__bar">
+          <div class="tabs" role="group" aria-label="Что показать на графике">
+            <button class="tab is-active" id="tab-chems" type="button" aria-pressed="true" data-chart="chems">Вещества</button>
+            <button class="tab" id="tab-effects" type="button" aria-pressed="false" data-chart="effects">Показатели</button>
+          </div>
+          <div class="dock__right">
+            <div class="dock__tools" role="group" aria-label="Учебные инструменты">
+              <button id="btn-compare" class="btn btn--sm btn--ghost" type="button" title="Сравнить выбранную камеру с контролем без внесённых веществ">A/B</button>
+              <button id="btn-dose" class="btn btn--sm btn--ghost" type="button" title="Кривая «доза–эффект» для выбранной камеры">Доза–эффект</button>
+              <button id="btn-protocol" class="btn btn--sm btn--ghost" type="button" title="Экспорт и импорт протокола опыта">Протокол</button>
+              <button id="btn-body" class="btn btn--sm btn--ghost" type="button" title="Организм: путь вещества, концентрация в плазме, эффект и пресеты пациента">Организм</button>
+              <button id="btn-mouse" class="btn btn--sm btn--ghost" type="button" title="Опыт на мышах: острая токсичность вещества in vivo">Мышь</button>
+              <button id="btn-mol" class="btn btn--sm btn--ghost" type="button" title="Молекулярный уровень: мембрана, ДНК, рецепторы и ферменты">Молекулы</button>
+            </div>
+            <div class="scale-toggle" id="scale-toggle" role="group" aria-label="Шкала концентраций">
+              <button type="button" data-scale="linear" class="is-active" aria-pressed="true" title="Линейная шкала">лин.</button>
+              <button type="button" data-scale="log" aria-pressed="false" title="Логарифмическая шкала">лог.</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="chart-canvas" role="img" aria-label="График кинетики выбранной камеры"></canvas>
+        </div>
+        <div class="chart-legend" id="chart-legend"></div>
+      </div>
+
+      <div class="dock__log panel">
+        <div class="log-head">
+          <h2 class="panel__title">Журнал событий</h2>
+          <span class="panel__hint">клик по записи открывает камеру</span>
+        </div>
+        <ol class="log-list" id="log-list" aria-live="polite" aria-relevant="additions"></ol>
+      </div>
+    </section>
+  </div>
+
+  <dialog class="dialog" id="brief-dialog" aria-labelledby="brief-title">
+    <div class="dialog__head">
+      <div>
+        <p class="dialog__eyebrow" id="brief-eyebrow">Методика эксперимента</p>
+        <h2 class="dialog__title" id="brief-title">Сценарий</h2>
+      </div>
+      <button class="dialog__close" id="brief-close" type="button" aria-label="Закрыть методику">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog__body">
+      <p class="brief-goal" id="brief-goal"></p>
+      <p class="brief-check" id="brief-check" hidden></p>
+      <ol class="brief-steps" id="brief-steps"></ol>
+      <ul class="brief-tips" id="brief-tips"></ul>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog--wide" id="compare-dialog" aria-labelledby="compare-title">
+    <div class="dialog__head">
+      <div>
+        <p class="dialog__eyebrow">Контроль и опыт</p>
+        <h2 class="dialog__title" id="compare-title">Сравнение</h2>
+      </div>
+      <button class="dialog__close" id="compare-close" type="button" aria-label="Закрыть сравнение">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog__body">
+      <p class="brief-goal" id="compare-note"></p>
+      <div class="compare-wrap" id="compare-table"></div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog--wide" id="dose-dialog" aria-labelledby="dose-title">
+    <div class="dialog__head">
+      <div>
+        <p class="dialog__eyebrow">Кривая «доза–эффект»</p>
+        <h2 class="dialog__title" id="dose-title">Доза–эффект</h2>
+      </div>
+      <button class="dialog__close" id="dose-close" type="button" aria-label="Закрыть кривую доза–эффект">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog__body">
+      <div class="dose-form">
+        <label class="field"><span>Камера</span><output id="dose-obj" class="field__chip"></output></label>
+        <label class="field"><span>Вещество</span><select id="dose-chem" class="select"></select></label>
+        <label class="field"><span>Показатель</span><select id="dose-readout" class="select"></select></label>
+        <label class="field"><span>Время опыта</span><select id="dose-time" class="select"></select></label>
+        <label class="field"><span>Точек на шкале</span><select id="dose-points" class="select"></select></label>
+        <button id="dose-run" class="btn btn--primary dose-run" type="button">Пересчитать</button>
+      </div>
+      <div class="dose-chart">
+        <canvas id="dose-canvas" class="dose-canvas" width="760" height="280" role="img" aria-label="Кривая доза–эффект: зависимость показателя от логарифма дозы"></canvas>
+      </div>
+      <p class="dose-summary" id="dose-summary" role="status" aria-live="polite"></p>
+      <p class="dose-status" id="dose-status"></p>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog--wide" id="protocol-dialog" aria-labelledby="protocol-title">
+    <div class="dialog__head">
+      <div>
+        <p class="dialog__eyebrow">Протокол опыта</p>
+        <h2 class="dialog__title" id="protocol-title">Экспорт и импорт</h2>
+      </div>
+      <button class="dialog__close" id="protocol-close" type="button" aria-label="Закрыть протокол">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog__body">
+      <p class="brief-goal" id="protocol-summary"></p>
+      <div class="protocol-grid">
+        <button id="protocol-json" class="btn btn--primary" type="button">Скачать JSON</button>
+        <button id="protocol-csv" class="btn" type="button">CSV показателей</button>
+        <button id="protocol-log" class="btn" type="button">CSV журнала</button>
+        <button id="protocol-png" class="btn" type="button">PNG графика</button>
+        <button id="protocol-import" class="btn btn--ghost" type="button">Загрузить JSON…</button>
+        <input id="protocol-file" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p class="protocol-status" id="protocol-status" role="status" aria-live="polite"></p>
+      <p class="protocol-note">JSON содержит состояния всех камер, модельное время, журнал событий и шаги сценария — его можно загрузить обратно и продолжить опыт. CSV открывается в Excel (разделитель «;», десятичная запятая). История графиков в протокол не входит: после импорта график начинается с момента загрузки.</p>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog--wide dialog--molecules" id="molecule-dialog" aria-labelledby="molecule-title">
+    <div class="dialog__head">
+      <div>
+        <p class="dialog__eyebrow">Молекулярный уровень</p>
+        <h2 class="dialog__title" id="molecule-title">Мембрана, ДНК и рецепторы</h2>
+      </div>
+      <button class="dialog__close" id="molecule-close" type="button" aria-label="Закрыть молекулярный уровень">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog__body">
+      <div class="mol-bar">
+        <label class="field field--inline"><span>Камера</span><select id="molecule-obj" class="select"></select></label>
+        <p class="mol-hint">Живая анимация: липидный бислой, ДНК, каналы, рецепторы и ферменты реагируют на состояние камеры. Внесите вещество (или откройте окно во время опыта) — мембрана, спираль ДНК и белки изменятся.</p>
+      </div>
+      <div class="mol-chart">
+        <canvas id="molecule-canvas" class="mol-canvas" width="920" height="500" role="img" aria-label="Молекулярная анимация: мембрана, ДНК и взаимодействия веществ"></canvas>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog--wide dialog--body" id="body-dialog" aria-labelledby="body-title">
+    <div class="dialog__head">
+      <div>
+        <p class="dialog__eyebrow">Организм · PK/PD</p>
+        <h2 class="dialog__title" id="body-title">Путь вещества в организме</h2>
+      </div>
+      <button class="dialog__close" id="body-close" type="button" aria-label="Закрыть «Организм»">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog__body">
+      <div class="body-bar">
+        <label class="field field--inline"><span>Вещество</span><select id="body-chem" class="select"></select></label>
+        <label class="field field--inline"><span>Путь</span><select id="body-route" class="select"></select></label>
+        <label class="field field--inline"><span>Пациент</span><select id="body-patient" class="select"></select></label>
+        <label class="field field--inline"><span>Режим</span><select id="body-interval" class="select">
+          <option value="0" selected>однократно</option>
+          <option value="4">каждые 4 ч</option>
+          <option value="8">каждые 8 ч</option>
+          <option value="12">каждые 12 ч</option>
+          <option value="24">каждые 24 ч</option>
+        </select></label>
+        <label class="field field--inline"><span>Время</span><select id="body-dur" class="select">
+          <option value="12">12 ч</option>
+          <option value="24" selected>24 ч</option>
+          <option value="48">48 ч</option>
+        </select></label>
+      </div>
+      <div class="mouse-dose">
+        <label class="field field--inline mouse-dose__field"><span>Доза</span>
+          <input id="body-dose" class="mouse-range" type="range" min="0" max="1000" step="1" value="500" aria-label="Доза вещества в мг/кг">
+        </label>
+        <output id="body-dose-val" class="field__chip mouse-dose__val"></output>
+      </div>
+      <div class="mouse-presets" role="group" aria-label="Дозы относительно средней и повтор анимации">
+        <button class="btn btn--sm btn--ghost" type="button" data-mult="1">Средняя доза</button>
+        <button class="btn btn--sm btn--ghost" type="button" data-mult="3">×3</button>
+        <button class="btn btn--sm btn--ghost" type="button" data-mult="10">×10</button>
+        <button id="body-replay" class="btn btn--sm" type="button">Повторить анимацию</button>
+      </div>
+      <div class="mol-chart body-chart">
+        <canvas id="body-canvas" class="body-canvas" width="920" height="470" role="img" aria-label="Организм: путь вещества, концентрация в плазме и эффект"></canvas>
+      </div>
+      <p class="dose-summary" id="body-summary" role="status" aria-live="polite"></p>
+      <p class="protocol-note" id="body-note"></p>
+    </div>
+  </dialog>
+
+  <dialog class="dialog dialog--wide dialog--mice" id="mouse-dialog" aria-labelledby="mouse-title">
+    <div class="dialog__head">
+      <div>
+        <p class="dialog__eyebrow">Опыт на мышах · in vivo</p>
+        <h2 class="dialog__title" id="mouse-title">Острая токсичность вещества</h2>
+      </div>
+      <button class="dialog__close" id="mouse-close" type="button" aria-label="Закрыть опыт на мышах">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog__body">
+      <div class="mouse-bar">
+        <label class="field field--inline"><span>Вещество</span><select id="mouse-chem" class="select"></select></label>
+        <label class="field field--inline"><span>Время опыта</span><select id="mouse-dur" class="select">
+          <option value="60">60 мин</option>
+          <option value="120">120 мин</option>
+          <option value="240" selected>240 мин</option>
+          <option value="360">360 мин</option>
+        </select></label>
+      </div>
+      <div class="mouse-dose">
+        <label class="field field--inline mouse-dose__field"><span>Доза</span>
+          <input id="mouse-dose" class="mouse-range" type="range" min="0" max="1000" step="1" value="500" aria-label="Доза вещества в мг/кг">
+        </label>
+        <output id="mouse-dose-val" class="field__chip mouse-dose__val"></output>
+      </div>
+      <div class="mouse-presets" role="group" aria-label="Дозы относительно LD50 и повтор анимации">
+        <button class="btn btn--sm btn--ghost" type="button" data-ratio="0.1">0,1 × LD50</button>
+        <button class="btn btn--sm btn--ghost" type="button" data-ratio="0.5">0,5 × LD50</button>
+        <button class="btn btn--sm btn--ghost" type="button" data-ratio="1">1 × LD50</button>
+        <button class="btn btn--sm btn--ghost" type="button" data-ratio="2">2 × LD50</button>
+        <button id="mouse-replay" class="btn btn--sm" type="button">Повторить анимацию</button>
+      </div>
+      <div class="mol-chart mouse-chart">
+        <canvas id="mouse-canvas" class="mouse-canvas" width="920" height="420" role="img" aria-label="Опыт на мышах: анимация симптомов и хронология"></canvas>
+      </div>
+      <p class="dose-summary" id="mouse-summary" role="status" aria-live="polite"></p>
+      <ul class="mouse-signs" id="mouse-signs" aria-label="Наблюдаемые признаки интоксикации"></ul>
+      <p class="protocol-note" id="mouse-note"></p>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog__head">
+      <div>
+        <p class="dialog__eyebrow">Справка</p>
+        <h2 class="dialog__title" id="help-title">Как устроен BIO//CHEM</h2>
+      </div>
+      <button class="dialog__close" id="help-close" type="button" aria-label="Закрыть справку">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog__body">
+      <div class="help-section">
+        <h3>С чего начать</h3>
+        <ul>
+          <li>Одиннадцать камер — независимые опыты (культуры клеток in vitro, микрокосмы воды и почвы, системы организма). Вещества из разных камер не смешиваются.</li>
+          <li>Сцена разделена на две вкладки: «Клетки и среды» (9 камер) и «Системы организма» (кровоток и давление, иммунная клетка). При выборе камеры из другого раздела вкладка переключается сама.</li>
+          <li>Выберите вещество в списке слева, задайте дозу ползунком и кликните по камере — или перетащите вещество на неё.</li>
+          <li>Справа обновляются показатели и активные механизмы, внизу — график кинетики и журнал событий.</li>
+          <li>Скорость времени: ×1 — 1 минута модели за секунду, ×300 — 5 часов модели за секунду. Пауза — <kbd>Пробел</kbd>, сброс опыта — <kbd>R</kbd>.</li>
+          <li>В верхней строке выберите сценарий и откройте «Методику»: там цель и шаги, которые можно выполнить одной кнопкой (включая промотку времени).</li>
+          <li>В списке сценариев есть <b>задачи с автопроверкой</b> (группа «Задачи с автопроверкой»): готовых шагов нет — подберите вещества и дозы сами, а когда цель достигнута, появится бейдж «Цель достигнута ✓».</li>
+          <li>Рядом со сценарием — выбор <b>пациента</b> (здоровый, ХБП, цирроз печени): он меняет исходные параметры камер (почечный и печёночный клиренс, калий, CYP2E1, глутатион) и применяется при сбросе опыта.</li>
+          <li>В палитре есть поиск (<kbd>/</kbd> или поле «Поиск»): фильтр по названию, формуле, механизму и группе. Внизу — кнопки <b>A/B</b> (сравнение камеры с контролем без веществ), <b>Доза–эффект</b> (кривая с EC₅₀) и <b>Протокол</b> (экспорт JSON/CSV/PNG и загрузка протокола обратно).</li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h3>Что внутри модели</h3>
+        <div class="help-grid">
+          <div class="help-card"><b>Кинетика</b>Равновесие Хилла для рецепторов и каналов, уравнение Михаэлиса — Ментена для ферментов, экспоненциальное выведение и распад.</div>
+          <div class="help-card"><b>Энергетика клетки</b>Баланс АТФ: дыхательная цепь (цитохром-c-оксидаза — мишень цианида и сероводорода) и гликолиз / брожение (енолаза — мишень фторида, ЛДГ — оксалата). Падение АТФ → повреждение.</div>
+          <div class="help-card"><b>Окислительный стресс</b>H₂O₂, гипохлорит (HOCl) и тяжёлые металлы (Cd²⁺, Pb²⁺, Hg²⁺, As³⁺, Ag⁺, Cr(VI) — общий эквивалент в единицах Cd) повышают ROS и расходуют глутатион; каталаза, глутатион и металлотионеин защищают. DMSA хелатирует металлы, селен — антагонист ртути (HgSe), хлорид осаждает серебро (AgCl), витамин C восстанавливает Cr(VI) до Cr(III). При истощении защиты — гибель.</div>
+          <div class="help-card"><b>Кислоты и осмос</b>pH из буферной ёмкости; в воде — карбонатное равновесие (ALK/DIC). Плавиковая кислота HF действует дважды: H⁺ подкисляет среду, а F⁻ блокирует енолазу гликолиза (кальций осаждает F⁻ в CaF₂). Щавелевая кислота (1,2 H⁺) блокирует гликолиз и связывает Ca²⁺ (кальций осаждает оксалат в CaC₂O₄), серная кислота даёт 2 H⁺ на молекулу (нейтрализуется гидрокарбонатом). Осмолярность и объём эритроцита, гемолиз при критическом набухании.</div>
+          <div class="help-card"><b>Почва и вода</b>Сорбция Cd²⁺ (Kd зависит от pH), вымывание нитрата, окисление нитрита, нитрификация аммиака (NH₄⁺ + 2 O₂ → NO₃⁻ + 2 H⁺), окисление сероводорода до сульфата, фотолиз H₂O₂, летучесть CO и HCN, распад гипохлорита, периоды полураспада.</div>
+          <div class="help-card"><b>Микробиология</b>Рост по Моно; ампициллин лизирует только делящиеся клетки, а суб-ингибирующая доза индуцирует β-лактамазу AmpC (после порога 0,12 устойчивость закрепляется); доксициклин — бактериостатик (30S-рибосома, без лизиса); стрептомицин убивает бактерицидно; дрожжи сбраживают глюкозу в этанол с продуктным ингибированием.</div>
+          <div class="help-card"><b>Кровоток и давление</b>АД = минутный объём × ОПСС: тонус артериол (α₁, β₂, M3→NO, H1), ЧСС и ударный объём, ОЦК, проницаемость капилляров, барорефлекс, iNOS и лактат.</div>
+          <div class="help-card"><b>Иммунная клетка</b>Макрофаг: ЛПС → TLR4 → NF-κB → цитокины и респираторный взрыв; фагоцитоз ЛПС; подавление кортизолом и этанолом; апоптоз при высоких дозах кортизола.</div>
+          <div class="help-card"><b>Защита и антидоты</b>NAC — ловушка ROS, восстановление H₂O₂ и глутатиона (антидот парацетамола); гидрокарбонат — буфер pH; пралидоксим реактивирует АХЭ после фосфорорганики; метиленовый синий ускоряет восстановление MetHb; тиосульфат переводит цианид в тиоцианат; флумазенил снимает действие бензодиазепинов; DMSA (сукцимер) хелатирует Pb²⁺, Hg²⁺, As³⁺ и Cd²⁺; налоксон вытесняет морфин из μ-опиоидных рецепторов; кальций связывает фторид (антидот HF) и осаждает оксалат (CaC₂O₄); гидрокарбонат нейтрализует серную кислоту; диазепам купирует судороги от стрихнина; витамин C восстанавливает Cr(VI).</div>
+          <div class="help-card"><b>Витамины и минералы</b>Fe и Cu — редокс-активные металлы (реакция Фентона с H₂O₂; витамин C усиливает цикл Fe³⁺/Fe²⁺); Zn, Se и Mn поддерживают СОД и глутатионпероксидазу, а в избытке токсичны (цинкоз, селеноз, манганизм). Витамин E обрывает перекисное окисление липидов в мембранах (пик ~100 мкМ), витамины A и D поддерживают макрофаг и эндотелий, а в избытке дают гипервитаминозы. Ca — антагонист Mg и Na (сократимость, тонус сосудов, защита растения от соли), K — возбудимость и деполяризационный блок (гиперкалиемия).</div>
+          <div class="help-card"><b>Лекарственные вещества</b>Пропранолол блокирует β₁/β₂-рецепторы (снимает адренергическую аритмию, но оставляет неоппонированную α₁-вазоконстрикцию); верапамил блокирует Ca²⁺-каналы (вазодилатация, антиаритмическое действие, передозировка → гипотензия); дигоксин ингибирует Na⁺/K⁺-АТФазу (↑сократимость, ↓ЧСС, узкое окно → аритмия); нитроглицерин — NO-донор (↓ОПСС и преднагрузки); силденафил — ингибитор ФДЭ5 (цГМФ ↑); фуросемид — петлевой диуретик (↓ОЦК, гипокалиемия); аспирин ингибирует ЦОГ (↓цитокины) и в избытке разобщает дыхательную цепь (салицилатное отравление, ацидоз); метформин активирует AMPK (↓глюконеогенез, в высоких дозах — лактат-ацидоз); диазепам усиливает GABA_A (защита от эксцитотоксичности, седация); морфин — агонист μ-опиоидных рецепторов (анальгезия, седация, при передозировке — брадикардия и гипотензия; налоксон — антагонист); дисульфирам необратимо ингибирует альдегиддегидрогеназу (с этанолом — накопление ацетальдегида, «реакция непереносимости»; ингибирует и CYP2E1); стрептомицин блокирует 30S-рибосомы бактерий (бактерицидно, избирательная токсичность); доксициклин — бактериостатик (30S-рибосома), действует на устойчивые к ампициллину штаммы. В воде и почве препараты — стойкие микрозагрязнители.</div>
+          <div class="help-card"><b>Лекарственные взаимодействия</b>Комбинации препаратов показываются в инспекторе («⚠ Взаимодействие — …», «✓ Взаимодействие — …») и автоматически пишутся в журнал. Опасные: силденафил + нитроглицерин (аддитивная вазодилатация → тяжёлая гипотензия), пропранолол + верапамил (аддитивная брадикардия и падение минутного объёма), пропранолол + дигоксин (брадикардия), дигоксин + верапамил (P-гликопротеин: концентрация дигоксина ×1,8), дигоксин + фуросемид (гипокалиемия → интоксикация), этанол + диазепам (угнетение ЦНС), этанол + парацетамол (CYP2E1 → больше NAPQI). Полезные: кофеин ослабляет седацию диазепама, калий корригирует гипокалиемию от фуросемида и снимает дигоксиновую аритмию, NAC — антидот парацетамола, аспирин ослабляет диурез фуросемида. Антидоты-пары: параоксон + пралидоксим (реактивация АХЭ), диазепам + флумазенил, метанол + этанол, цианид + тиосульфат натрия, MetHb + метиленовый синий, морфин + налоксон. Опиоидные сочетания: этанол + морфин и диазепам + морфин — аддитивное угнетение ЦНС (налоксон снимает только опиоидный компонент, но не этанол). Тяжёлые металлы: DMSA + Pb/Hg/As/Cd (хелатирование), ртуть + селен (антагонизм HgSe), плавиковая кислота + кальций (CaF₂), серебро + хлорид натрия (AgCl), хромат + витамин C (Cr(VI) → Cr(III)). ЦНС и сердце: стрихнин + диазепам (антидот), кокаин + пропранолол (неоппонированная α₁-вазоконстрикция → рост АД), этанол + кокаин (кокаэтилен, аритмия). Печень: этанол + дисульфирам (ацетальдегидная интоксикация) и дисульфирам + парацетамол (ингибирование CYP2E1 — защита). Кислоты и газы: щавелевая кислота + кальций (CaC₂O₄), аммиак + гипохлорит (хлорамины), серная кислота + гидрокарбонат (нейтрализация), цианид + сероводород (суммация блокады дыхательной цепи).</div>
+          <div class="help-card"><b>Учебные инструменты</b><b>A/B</b> — таблица «контроль (камера без веществ за то же время) vs опыт» с дельтами; <b>Доза–эффект</b> — кривая по 7–13 дозам в чистых мирах с оценкой EC₅₀ и направления; <b>Протокол</b> — экспорт JSON/CSV/PNG и загрузка JSON обратно (камеры, время, журнал, сценарий, пресет); <b>Организм</b> — PK/PD: путь введения, концентрация в плазме, эффект, ХБП и цирроз; <b>Молекулы</b> — молекулярный уровень выбранной камеры; <b>Мышь</b> — опыт на мышах с выбранным веществом. Поиск в палитре — клавиша <kbd>/</kbd>. На графике пунктирные линии — внесения, красные — опасные события.</div>
+          <div class="help-card"><b>Организм (PK/PD)</b>Кнопка «Организм» — учебная модель того, что происходит с веществом в организме (21 вещество с известной фармакокинетикой). Выберите вещество, путь (внутрь, в/в болюс, в/м), дозу в мг/кг (ползунок или «Средняя доза» / ×3 / ×10), режим (однократно или каждые 4/8/12/24 ч), время (12/24/48 ч) и пациента («Здоровый организм», «ХБП: почечный клиренс 35 %», «Цирроз печени: печёночный клиренс 40 %, первый проход ↓»). На анимации: силуэт с органами (мозг, сердце, печень, почки, ЖКТ), капсулы/капельница/шприц, частицы в кровотоке, выведение почками; справа — кривая концентрации в плазме с зелёной полосой терапевтического диапазона и красной линией токсического порога, отметками доз и Cmax; внизу — текущая концентрация, вердикт (ниже диапазона / терапевтический диапазон / выше диапазона / токсическая концентрация), шкала эффекта и PK-показатели (Cmax, Tmax, t½, AUC, F, CL). Примеры: парацетамол 20 мг/кг внутрь — Cmax 12,5 мг/л, t½ 1,95 ч, терапевтический диапазон; 200 мг/кг — токсическая концентрация; морфин внутрь даёт F 30 % (ниже диапазона), а при циррозе F растёт до 68 %, Cmax ×2,9, t½ 2,0 → 4,4 ч; дигоксин 0,015 мг/кг каждые 24 ч при ХБП накапливается (t½ 30 → 56 ч, Cmax 0,0030 мг/л — токсическая концентрация). Модель однокамерная, параметры ориентировочные; не для клинических расчётов.</div>
+          <div class="help-card"><b>Молекулярный уровень</b>Кнопка «Молекулы» открывает живую анимацию выбранной камеры. Слева — фосфолипидный бислой и клеточная стенка с белками: ионные каналы (Na⁺, Ca²⁺, Cl⁻) с потоком ионов и блокаторами (TTX, стрихнин, верапамил), рецепторы (β₁, M2, μ-опиоидный, GABA_A, TLR4, α₁/β₂/M3/H1) с докингом лигандов, насосы (Na⁺/K⁺-АТФаза, H⁺-АТФаза), ферменты (АХЭ, PBP, АЛДГ, CYP2E1, ЦОГ, фотосистема II, рибосома 30S). Антидоты (пралидоксим, налоксон, флумазенил) подсвечиваются зелёным и снимают блокаду. При окислительном стрессе липиды становятся оранжевыми и отрываются, появляются блёббинг, ROS-частицы и утечка K⁺/ATP/гемоглобина; ампициллин разрушает пептидогликановую стенку (лизис). Справа — двойная спираль ДНК: перекладины и цепи рвутся, фрагменты дрейфуют, показаны процент повреждения и причины (ROS, тяжёлые металлы, гипохлорит); у эритроцита — «ДНК отсутствует». Внизу справа — молекулярные события. Для водоёма и почвы — химическая сцена: молекулы загрязнителей, пузыри O₂, сорбция Cd²⁺ на дне и гумусе, ионы H⁺/OH⁻. Анимация читает состояние камеры в реальном времени: вносите вещества (или идите по шагам сценария) и смотрите, как меняются мембрана, ДНК и белки.</div>
+          <div class="help-card"><b>Опыт на мышах</b>Кнопка «Мышь» — учебная модель острой токсичности in vivo. Выберите вещество, дозу в мг/кг (ползунок или 0,1/0,5/1/2 × LD50) и время опыта; анимация покажет мышь в клетке, её поведение и симптомы (атаксия, седация, судороги, тремор, слюно- и слезотечение, диарея, взъерошенная шерсть, цианоз, одышка, мидриаз/миоз, ЧСС, ЧД, температура, рефлекс), а внизу — хронологию тяжести с отметкой времени гибели. Примеры: этанол 3000 мг/кг — умеренная интоксикация, 9000 мг/кг — гибель через 8 минут; стрихнин 0,6 мг/кг — судороги; параоксон 0,2 мг/кг — холинергический синдром; парацетамол 150 мг/кг — латентная гепатотоксичность; тетродотоксин 0,006 мг/кг — паралич дыхания; ЛПС 6 мг/кг — септический шок. Исход: без эффектов / лёгкая / умеренная / тяжёлая интоксикация / гибель. LD50 — ориентировочные литературные значения; модель учебная и не заменяет реальные опыты (принцип 3R).</div>
+          <div class="help-card"><b>Пресеты пациента и задачи</b>Пресет («Здоровый организм», «ХБП» — почечный клиренс 35 % и K⁺ 5,6 мМ, «Цирроз печени» — печёночный клиренс 40 %, CYP2E1 0,15, глутатион 55 %) применяется при сбросе опыта. В списке сценариев есть группа «Задачи с автопроверкой»: перекись в нейроне, антидот парацетамола, септическая гипотензия, дигоксиновая аритмия, защита от никотина — цель проверяется по состоянию модели, при успехе появляется бейдж «Цель достигнута ✓».</div>
+          <div class="help-card"><b>Яды и биоциды</b>Тетродотоксин блокирует Na⁺-каналы; атразин связывает белок D1 фотосистемы II; никотин — стойкий агонист н-холинорецепторов; параоксон необратимо фосфорилирует ацетилхолинэстеразу (холинергический криз); метанол через АДГ и АЛДГ превращается в токсичный формиат (ацидоз, блокада дыхательной цепи), а этанол конкурирует за АДГ и работает антидотом. Свинец, ртуть и мышьяк связывают тиоловые группы глутатиона и ферментов и запускают окислительный стресс (DMSA — хелатор, селен — антагонист ртути). Плавиковая кислота HF: H⁺ подкисляет среду, а фторид блокирует енолазу гликолиза (кальций осаждает F⁻ в CaF₂). Морфин — опиоид: угнетает ЦНС через μ-опиоидные рецепторы, в кровотоке вызывает брадикардию и гипотензию; налоксон — антидот (учебная модель механизма зависимости и передозировки). Стрихнин блокирует глициновые рецепторы (судороги, антидот — диазепам). Кокаин — наркотик-стимулятор: блокирует обратный захват моноаминов, вызывает аритмию и гипертензию (с этанолом — кокаэтилен, с β-блокатором — рост АД); представлен только в учебных целях. Дисульфирам блокирует АЛДГ (с этанолом — ацетальдегидная интоксикация). Щавелевая кислота блокирует гликолиз и связывает кальций; аммиак истощает энергетику нейрона (печень обезвреживает его в цикле мочевины); гипохлорит — окислитель-дезинфектант, с аммиаком образует хлорамины; сероводород блокирует цитохром-c-оксидазу (в микродозах — газотрансмиттер-вазодилататор); серная кислота даёт 2 H⁺; серебро и хромат — тяжёлые металлы (осаждаются хлоридом и восстанавливаются витамином C).</div>
+        </div>
+      </div>
+
+      <div class="help-section">
+        <h3>Управление</h3>
+        <div class="help-keys">
+          <span><kbd>1</kbd>–<kbd>9</kbd></span><span>выбрать клетку или среду (нейрон → почва)</span>
+          <span><kbd>0</kbd></span><span>кровоток и давление</span>
+          <span><kbd>−</kbd></span><span>иммунная клетка</span>
+          <span><kbd>←</kbd> <kbd>→</kbd></span><span>перейти к предыдущей / следующей камере (по всем 11)</span>
+          <span><kbd>Пробел</kbd></span><span>пауза и продолжение</span>
+          <span><kbd>R</kbd></span><span>сбросить опыт</span>
+          <span><kbd>/</kbd></span><span>поиск вещества в палитре</span>
+          <span><kbd>Esc</kbd></span><span>снять выбор вещества / закрыть окно</span>
+        </div>
+      </div>
+
+      <p class="help-note"><strong>Важно:</strong> это учебная полуколичественная модель для старших классов и студентов. Параметры подобраны так, чтобы воспроизводить характерные механизмы и порядки величин, но модель упрощает реальность: в ней нет кровотока, иммунной системы, органов и гормональных осей, а дозы в камере не равны дозам в организме. Не используйте её для клинических или экологических прогнозов.</p>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./js/app.bundle.js"></script>
+</body>
+</html>

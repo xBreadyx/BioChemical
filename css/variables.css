@@ -1,0 +1,54 @@
+/* Дизайн-токены BIO//CHEM */
+:root {
+  color-scheme: dark;
+
+  /* Поверхности */
+  --bg-0: #050b12;
+  --bg-1: #08141d;
+  --bg-2: #0d1f2c;
+  --panel: rgba(14, 32, 45, 0.82);
+  --panel-solid: #0d1e2a;
+  --panel-raised: rgba(24, 52, 70, 0.6);
+  --line: rgba(126, 180, 200, 0.14);
+  --line-strong: rgba(126, 180, 200, 0.3);
+
+  /* Текст */
+  --text: #e9f3f7;
+  --text-dim: #96aebd;
+  --text-faint: #647c8c;
+
+  /* Акценты */
+  --accent: #38e0c8;
+  --accent-strong: #86f5e5;
+  --accent-ink: #03211d;
+  --accent-soft: rgba(56, 224, 200, 0.14);
+  --amber: #ffb454;
+  --amber-soft: rgba(255, 180, 84, 0.14);
+  --danger: #ff6174;
+  --danger-soft: rgba(255, 97, 116, 0.14);
+  --ok: #3fe0c0;
+  --info: #7fb8ff;
+  --info-soft: rgba(127, 184, 255, 0.14);
+  --violet: #a78bfa;
+
+  /* Формы */
+  --radius-lg: 18px;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-xs: 7px;
+
+  /* Тени */
+  --shadow-panel: 0 18px 40px -24px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-float: 0 14px 34px -12px rgba(0, 0, 0, 0.7);
+
+  /* Типографика */
+  --font-sans: "Segoe UI", "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", Consolas, ui-monospace, "SFMono-Regular", monospace;
+
+  /* Сетка */
+  --gap: 12px;
+  --pad-x: 14px;
+  --topbar-h: 56px;
+  --dock-h: 214px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

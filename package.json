@@ -1,0 +1,12 @@
+{
+  "name": "biochem-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BIO//CHEM — интерактивный симулятор взаимодействия химических веществ с клетками человека, микробами, растениями и абиотической средой",
+  "scripts": {
+    "build": "node tools/bundle.mjs",
+    "start": "node tools/bundle.mjs && node tools/serve.mjs",
+    "test": "node tools/test-sim.mjs"
+  }
+}

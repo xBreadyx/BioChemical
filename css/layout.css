@@ -1,0 +1,254 @@
+/* Каркас приложения: topbar → рабочая область → док с графиком и журналом */
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+  background:
+    radial-gradient(1100px 600px at 88% -10%, rgba(56, 224, 200, 0.1), transparent 60%),
+    radial-gradient(900px 600px at 0% 110%, rgba(127, 184, 255, 0.09), transparent 60%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-0));
+}
+
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  min-height: 0;
+  max-width: 100vw;
+  overflow-x: clip;
+}
+
+/* ── Верхняя панель ─────────────────────────────── */
+.topbar {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  min-height: var(--topbar-h);
+  padding: 8px var(--pad-x);
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(9, 22, 32, 0.94), rgba(9, 22, 32, 0.66));
+  backdrop-filter: blur(10px);
+}
+
+.topbar__scenario {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+  flex: 0 1 700px;
+}
+
+.topbar__time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
+  padding: 0 4px;
+  min-width: 96px;
+  margin-left: auto;
+}
+
+.topbar__transport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ── Рабочая область ────────────────────────────── */
+.workspace {
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr) 340px;
+  gap: var(--gap);
+  min-height: 0;
+  padding: var(--gap) var(--pad-x) 0;
+}
+
+.stage-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+#stage {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: #07121b;
+  box-shadow: var(--shadow-panel);
+  cursor: default;
+  touch-action: manipulation;
+}
+
+/* ── Док: график и журнал ───────────────────────── */
+.dock {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--gap);
+  height: calc(var(--dock-h) + var(--gap));
+  padding: 10px var(--pad-x) var(--gap);
+  min-height: 0;
+}
+
+.dock__chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chart-box {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#chart-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.dock__log {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 6px 8px 12px;
+}
+
+/* ── Адаптив ─────────────────────────────────────── */
+@media (max-width: 1280px) {
+  .workspace {
+    grid-template-columns: 264px minmax(0, 1fr) 312px;
+  }
+}
+
+@media (max-width: 1080px) {
+  body {
+    overflow: auto;
+  }
+
+  .app {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-rows: auto auto auto;
+  }
+
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    padding-top: 10px;
+  }
+
+  .palette {
+    order: 1;
+  }
+
+  .stage-panel {
+    order: 2;
+  }
+
+  .inspector {
+    order: 3;
+    max-height: none;
+  }
+
+  .stage-wrap {
+    display: block;
+    height: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex: none;
+    border-radius: var(--radius-lg);
+  }
+
+  #stage {
+    width: max(100%, 840px);
+    max-width: none;
+    height: auto;
+    aspect-ratio: 1120 / 650;
+    flex: none;
+  }
+
+  .dock {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 0;
+  }
+
+  .dock__chart {
+    height: 228px;
+  }
+
+  .dock__log {
+    height: 220px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --gap: 10px;
+    --pad-x: 10px;
+  }
+
+  .topbar {
+    gap: 8px 10px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .topbar__scenario {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .topbar__time {
+    margin-left: auto;
+  }
+
+  .brand__sub {
+    display: none;
+  }
+
+  #stage {
+    width: max(100%, 760px);
+  }
+}
+
+.hint-mobile {
+  display: none;
+}
+
+@media (max-width: 1080px) {
+  .hint-mobile {
+    display: inline;
+    color: var(--accent);
+  }
+}
